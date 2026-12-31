@@ -1,0 +1,1220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Grid Composer</title>
+  <style>
+    :root {
+      --bg: #f3f1ec;
+      --panel: #fbfaf7;
+      --ink: #1c1b18;
+      --muted: #6d685f;
+      --line: #d8d3ca;
+      --line-strong: #a9a297;
+      --frame-line: rgba(28, 27, 24, 0.18);
+      --crop-bg: #e7e3db;
+      --button-bg: #1c1b18;
+      --button-ink: #fbfaf7;
+      --button-bg-hover: #35322d;
+      --button-ghost-hover: rgba(28, 27, 24, 0.06);
+      --focus: #2f6fed;
+      --danger: #a3362c;
+      --shadow: 0 12px 32px rgba(28, 27, 24, 0.08), 0 1px 2px rgba(28, 27, 24, 0.06);
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141412;
+        --panel: #1c1b18;
+        --ink: #f1eee7;
+        --muted: #a8a297;
+        --line: #35322d;
+        --line-strong: #5f5a51;
+        --frame-line: rgba(255, 255, 255, 0.2);
+        --crop-bg: #272520;
+        --button-bg: #f1eee7;
+        --button-ink: #141412;
+        --button-bg-hover: #d8d4cb;
+        --button-ghost-hover: rgba(255, 255, 255, 0.08);
+        --focus: #8db2ff;
+        --danger: #ff9588;
+        --shadow: 0 14px 36px rgba(0, 0, 0, 0.36), 0 1px 2px rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: light dark;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app {
+      width: min(calc(100% - 48px), 1160px);
+      margin-inline: auto;
+      padding: 38px 0 60px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .intro {
+      max-width: 650px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 3.4vw, 38px);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .intro p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .button {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 0 16px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.05s ease;
+    }
+
+    .button:hover:not(:disabled) {
+      background: var(--button-ghost-hover);
+      border-color: var(--ink);
+    }
+
+    .button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .button.primary {
+      border-color: var(--button-bg);
+      background: var(--button-bg);
+      color: var(--button-ink);
+    }
+
+    .button.primary:hover:not(:disabled) {
+      border-color: var(--button-bg-hover);
+      background: var(--button-bg-hover);
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .status {
+      min-height: 19px;
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status[data-tone="warn"] {
+      color: var(--danger);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 32px;
+      align-items: start;
+      margin-top: 26px;
+    }
+
+    .section-head h2 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .step {
+      display: inline-grid;
+      place-items: center;
+      flex: none;
+      width: 20px;
+      height: 20px;
+      border: 1px solid var(--line-strong);
+      border-radius: 50%;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+
+    .section-head p {
+      max-width: 600px;
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px 14px;
+      align-items: start;
+      margin-top: 16px;
+    }
+
+    .slot {
+      min-width: 0;
+    }
+
+    .crop {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 20 / 23;
+      overflow: hidden;
+      background: var(--crop-bg);
+      box-shadow: 0 0 0 1px var(--frame-line);
+      isolation: isolate;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      cursor: grab;
+    }
+
+    .crop:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    .slot.dragging .crop {
+      cursor: grabbing;
+    }
+
+    .crop-image {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      display: block;
+      max-width: none;
+      max-height: none;
+      pointer-events: none;
+      -webkit-user-drag: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .frame-number {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 2;
+      display: inline-grid;
+      place-items: center;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: rgba(18, 17, 15, 0.7);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+    }
+
+    .empty-crop {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .empty-crop::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px dashed var(--line-strong);
+      pointer-events: none;
+    }
+
+    .empty-crop:hover {
+      background: var(--crop-bg);
+      color: var(--ink);
+    }
+
+    .empty-plus {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--line-strong);
+      border-radius: 50%;
+      font-size: 20px;
+      font-weight: 300;
+      line-height: 1;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .empty-crop:hover .empty-plus {
+      border-color: var(--button-bg);
+      background: var(--button-bg);
+      color: var(--button-ink);
+    }
+
+    .card-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      margin-top: 9px;
+    }
+
+    .slot-index {
+      flex: none;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+
+    .filename {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 12px;
+      font-weight: 550;
+      line-height: 1.25;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .filename.muted {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .text-button {
+      appearance: none;
+      flex: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--muted);
+      font: inherit;
+      font-size: 11.5px;
+      line-height: 1.25;
+      text-decoration: underline;
+      text-decoration-color: transparent;
+      text-underline-offset: 2px;
+      cursor: pointer;
+      transition: color 0.15s ease, text-decoration-color 0.15s ease;
+    }
+
+    .text-button:hover {
+      color: var(--ink);
+      text-decoration-color: currentColor;
+    }
+
+    .text-button.danger:hover {
+      color: var(--danger);
+    }
+
+    .zoom-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 24px;
+      margin-top: 4px;
+    }
+
+    .zoom-range {
+      appearance: none;
+      -webkit-appearance: none;
+      flex: 1 1 60px;
+      width: 100%;
+      min-width: 0;
+      height: 18px;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .zoom-range::-webkit-slider-runnable-track {
+      height: 3px;
+      border-radius: 999px;
+      background: var(--line-strong);
+    }
+
+    .zoom-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      margin-top: -5.5px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--ink);
+      box-shadow: 0 0 0 2px var(--bg);
+    }
+
+    .zoom-range::-moz-range-track {
+      height: 3px;
+      border-radius: 999px;
+      background: var(--line-strong);
+    }
+
+    .zoom-range::-moz-range-progress {
+      height: 3px;
+      border-radius: 999px;
+      background: var(--ink);
+    }
+
+    .zoom-range::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--ink);
+      box-shadow: 0 0 0 2px var(--bg);
+    }
+
+    .zoom-value {
+      flex: none;
+      width: 36px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      text-align: right;
+    }
+
+    .preview-panel {
+      position: sticky;
+      top: 24px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .preview-frame {
+      margin-top: 14px;
+      overflow: hidden;
+      border-radius: 6px;
+      background: #fff;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+    }
+
+    #preview {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 2 / 3;
+    }
+
+    .preview-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      line-height: 1.2;
+    }
+
+    .preview-panel .button {
+      width: 100%;
+      min-height: 42px;
+      margin-top: 12px;
+    }
+
+    .preview-hint {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 11.5px;
+      text-align: center;
+    }
+
+    @media (max-width: 940px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+
+      .preview-panel {
+        position: static;
+        width: min(100%, 330px);
+        margin-inline: auto;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .app {
+        width: min(calc(100% - 32px), 1160px);
+        padding: 24px 0 44px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        gap: 16px;
+      }
+
+      .actions {
+        width: 100%;
+      }
+
+      .actions .button {
+        flex: 1;
+      }
+
+      .workspace {
+        gap: 26px;
+        margin-top: 22px;
+      }
+
+      .section-head p {
+        font-size: 12px;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .slots {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px 12px;
+      }
+    }
+
+    @media (max-width: 350px) {
+      .slots {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="intro">
+        <h1>Grid Composer</h1>
+        <p>Pick six images, align each one inside its 2 : 2.3 frame, and download the finished 600 × 900 grid.</p>
+      </div>
+      <div class="actions">
+        <input id="file-input" type="file" accept="image/*" multiple hidden>
+        <button id="add-button" class="button primary" type="button">Add images</button>
+        <button id="clear-button" class="button" type="button" disabled>Clear</button>
+      </div>
+    </header>
+
+    <p id="status" class="status" role="status" aria-live="polite">0 of 6 images selected.</p>
+
+    <div class="workspace">
+      <section class="editor" aria-labelledby="editor-title">
+        <div class="section-head">
+          <h2 id="editor-title"><span class="step" aria-hidden="true">1</span>Align images</h2>
+          <p>Drag any image to reposition it. Scroll or use the slider to zoom. Each frame is cropped to 2 : 2.3.</p>
+        </div>
+        <div id="slots" class="slots"></div>
+      </section>
+
+      <aside class="preview-panel" aria-labelledby="preview-title">
+        <div class="section-head">
+          <h2 id="preview-title"><span class="step" aria-hidden="true">2</span>Download</h2>
+        </div>
+        <div class="preview-frame">
+          <canvas id="preview" width="600" height="900" role="img" aria-label="Composite preview"></canvas>
+        </div>
+        <div class="preview-meta">
+          <span>2 × 3 grid</span>
+          <span>600 × 900 px</span>
+        </div>
+        <button id="download-button" class="button primary" type="button" disabled>Download PNG</button>
+        <p class="preview-hint">Equal 20 px gutters · white background</p>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const OUTPUT_WIDTH = 600;
+      const OUTPUT_HEIGHT = 900;
+      const COLUMNS = 2;
+      const ROWS = 3;
+      const SLOT_COUNT = COLUMNS * ROWS;
+      const VIEW_ASPECT = 2 / 2.3;
+      const MIN_ZOOM = 1;
+      const MAX_ZOOM = 3;
+      const CELL_HEIGHT = 276;
+      const CELL_WIDTH = CELL_HEIGHT * VIEW_ASPECT;
+      const GAP = 20;
+      const GRID_LEFT = (OUTPUT_WIDTH - (COLUMNS * CELL_WIDTH + (COLUMNS - 1) * GAP)) / 2;
+      const GRID_TOP = (OUTPUT_HEIGHT - (ROWS * CELL_HEIGHT + (ROWS - 1) * GAP)) / 2;
+      const DOWNLOAD_NAME = 'grid-composer-600x900.png';
+
+      const fileInput = document.getElementById('file-input');
+      const addButton = document.getElementById('add-button');
+      const clearButton = document.getElementById('clear-button');
+      const statusElement = document.getElementById('status');
+      const slotsElement = document.getElementById('slots');
+      const previewCanvas = document.getElementById('preview');
+      const previewContext = previewCanvas.getContext('2d');
+      const downloadButton = document.getElementById('download-button');
+
+      const state = {
+        items: [],
+        nextId: 1,
+        busy: false,
+        drag: null,
+        loadToken: 0,
+      };
+
+      let previewRequest = 0;
+
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+
+      function pad(value) {
+        return String(value).padStart(2, '0');
+      }
+
+      function formatZoom(zoom) {
+        return `${Math.round(zoom * 100)}%`;
+      }
+
+      function displayFractions(item) {
+        const aspect = item.width / item.height;
+        return {
+          w: Math.max(1, aspect / VIEW_ASPECT) * item.zoom,
+          h: Math.max(1, VIEW_ASPECT / aspect) * item.zoom,
+        };
+      }
+
+      function clampCenter(item) {
+        const { w, h } = displayFractions(item);
+        const halfWidth = 1 / (2 * w);
+        const halfHeight = 1 / (2 * h);
+        item.cx = clamp(item.cx, halfWidth, 1 - halfWidth);
+        item.cy = clamp(item.cy, halfHeight, 1 - halfHeight);
+      }
+
+      function setStatus(message, tone = 'normal') {
+        statusElement.textContent = message;
+        statusElement.dataset.tone = tone;
+      }
+
+      function announceCount(extra = '', tone = 'normal') {
+        const suffix = extra ? ` ${extra}` : '';
+        setStatus(`${state.items.length} of ${SLOT_COUNT} images selected.${suffix}`, tone);
+      }
+
+      function syncControls() {
+        const complete = state.items.length === SLOT_COUNT;
+        addButton.disabled = state.busy;
+        addButton.textContent = state.busy ? 'Loading…' : 'Add images';
+        fileInput.disabled = state.busy;
+        clearButton.disabled = state.busy || state.items.length === 0;
+        downloadButton.disabled = state.busy || !complete;
+        previewCanvas.setAttribute(
+          'aria-label',
+          `Composite preview: ${state.items.length} of ${SLOT_COUNT} images placed.`,
+        );
+      }
+
+      function cellRect(index) {
+        const column = index % COLUMNS;
+        const row = Math.floor(index / COLUMNS);
+        return {
+          x: GRID_LEFT + column * (CELL_WIDTH + GAP),
+          y: GRID_TOP + row * (CELL_HEIGHT + GAP),
+          w: CELL_WIDTH,
+          h: CELL_HEIGHT,
+        };
+      }
+
+      function drawPlaceholder(context, rect, number) {
+        context.save();
+        context.fillStyle = '#eceae5';
+        context.fillRect(rect.x, rect.y, rect.w, rect.h);
+        context.strokeStyle = '#c9c4bb';
+        context.lineWidth = 2;
+        context.setLineDash([8, 7]);
+        context.strokeRect(rect.x + 1, rect.y + 1, rect.w - 2, rect.h - 2);
+        context.setLineDash([]);
+        context.fillStyle = '#999288';
+        context.font = '600 22px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillText(pad(number), rect.x + rect.w / 2, rect.y + rect.h / 2);
+        context.restore();
+      }
+
+      function drawComposite() {
+        const context = previewContext;
+        context.save();
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = 'high';
+
+        for (let index = 0; index < SLOT_COUNT; index += 1) {
+          const item = state.items[index];
+          const rect = cellRect(index);
+
+          if (!item) {
+            drawPlaceholder(context, rect, index + 1);
+            continue;
+          }
+
+          const cover = Math.max(rect.w / item.width, rect.h / item.height) * item.zoom;
+          const drawWidth = item.width * cover;
+          const drawHeight = item.height * cover;
+          const drawX = rect.x + rect.w / 2 - item.cx * drawWidth;
+          const drawY = rect.y + rect.h / 2 - item.cy * drawHeight;
+
+          context.save();
+          context.beginPath();
+          context.rect(rect.x, rect.y, rect.w, rect.h);
+          context.clip();
+          context.drawImage(item.image, drawX, drawY, drawWidth, drawHeight);
+          context.restore();
+        }
+
+        context.restore();
+      }
+
+      function drawPreviewNow() {
+        if (previewRequest) {
+          cancelAnimationFrame(previewRequest);
+          previewRequest = 0;
+        }
+        drawComposite();
+      }
+
+      function schedulePreview() {
+        if (previewRequest) return;
+        previewRequest = requestAnimationFrame(() => {
+          previewRequest = 0;
+          drawComposite();
+        });
+      }
+
+      function applyCardImage(refs, item) {
+        const { w, h } = displayFractions(item);
+        refs.image.style.width = `${(w * 100).toFixed(4)}%`;
+        refs.image.style.height = `${(h * 100).toFixed(4)}%`;
+        refs.image.style.transform = `translate(${(-item.cx * 100).toFixed(4)}%, ${(-item.cy * 100).toFixed(4)}%)`;
+      }
+
+      function syncZoomValue(refs, item) {
+        refs.output.textContent = formatZoom(item.zoom);
+      }
+
+      function syncZoom(refs, item) {
+        refs.range.value = String(item.zoom);
+        syncZoomValue(refs, item);
+      }
+
+      function zoomAround(item, requestedZoom, u, v) {
+        const nextZoom = clamp(requestedZoom, MIN_ZOOM, MAX_ZOOM);
+        if (nextZoom === item.zoom) return;
+        const before = displayFractions(item);
+        const imageX = item.cx + (u - 0.5) / before.w;
+        const imageY = item.cy + (v - 0.5) / before.h;
+        item.zoom = nextZoom;
+        const after = displayFractions(item);
+        item.cx = imageX - (u - 0.5) / after.w;
+        item.cy = imageY - (v - 0.5) / after.h;
+        clampCenter(item);
+      }
+
+      function resetAlignment(item) {
+        item.zoom = 1;
+        item.cx = 0.5;
+        item.cy = 0.5;
+      }
+
+      function requestAdd() {
+        if (state.busy) return;
+        if (state.items.length >= SLOT_COUNT) {
+          announceCount('All six slots are full. Remove an image first.', 'warn');
+          return;
+        }
+        fileInput.click();
+      }
+
+      function createEmptySlot(index) {
+        const slot = document.createElement('article');
+        slot.className = 'slot empty';
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'crop empty-crop';
+        button.setAttribute('aria-label', `Add images to empty slot ${index + 1}`);
+        const plus = document.createElement('span');
+        plus.className = 'empty-plus';
+        plus.setAttribute('aria-hidden', 'true');
+        plus.textContent = '+';
+        const text = document.createElement('span');
+        text.textContent = 'Add images';
+        button.append(plus, text);
+        button.addEventListener('click', requestAdd);
+
+        const row = document.createElement('div');
+        row.className = 'card-row';
+        const number = document.createElement('span');
+        number.className = 'slot-index';
+        number.textContent = pad(index + 1);
+        const label = document.createElement('span');
+        label.className = 'filename muted';
+        label.textContent = 'Empty slot';
+        row.append(number, label);
+
+        const spacer = document.createElement('div');
+        spacer.className = 'zoom-row';
+        spacer.setAttribute('aria-hidden', 'true');
+
+        slot.append(button, row, spacer);
+        return slot;
+      }
+
+      function createFilledSlot(item, index) {
+        const number = index + 1;
+        const slot = document.createElement('article');
+        slot.className = 'slot';
+
+        const crop = document.createElement('div');
+        crop.className = 'crop';
+        crop.tabIndex = 0;
+        crop.setAttribute('role', 'group');
+        crop.setAttribute('aria-label', `Align image ${number}: ${item.name}. Drag or use arrow keys to move, scroll or plus and minus to zoom, and press 0 to reset.`);
+
+        const image = document.createElement('img');
+        image.className = 'crop-image';
+        image.src = item.url;
+        image.alt = '';
+        image.draggable = false;
+        crop.appendChild(image);
+
+        const badge = document.createElement('span');
+        badge.className = 'frame-number';
+        badge.setAttribute('aria-hidden', 'true');
+        badge.textContent = pad(number);
+        crop.appendChild(badge);
+
+        const row = document.createElement('div');
+        row.className = 'card-row';
+        const slotIndex = document.createElement('span');
+        slotIndex.className = 'slot-index';
+        slotIndex.textContent = pad(number);
+        const name = document.createElement('span');
+        name.className = 'filename';
+        name.textContent = item.name;
+        name.title = item.name;
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'text-button danger';
+        removeButton.textContent = 'Remove';
+        removeButton.setAttribute('aria-label', `Remove ${item.name}`);
+        row.append(slotIndex, name, removeButton);
+
+        const zoomRow = document.createElement('div');
+        zoomRow.className = 'zoom-row';
+        const range = document.createElement('input');
+        range.type = 'range';
+        range.className = 'zoom-range';
+        range.min = String(MIN_ZOOM);
+        range.max = String(MAX_ZOOM);
+        range.step = '0.01';
+        range.value = String(item.zoom);
+        range.setAttribute('aria-label', `Zoom image ${number}`);
+        range.title = 'Zoom';
+        const output = document.createElement('output');
+        output.className = 'zoom-value';
+        const resetButton = document.createElement('button');
+        resetButton.type = 'button';
+        resetButton.className = 'text-button';
+        resetButton.textContent = 'Reset';
+        resetButton.setAttribute('aria-label', `Reset alignment for ${item.name}`);
+        zoomRow.append(range, output, resetButton);
+
+        const refs = { slot, crop, image, range, output };
+
+        applyCardImage(refs, item);
+        syncZoom(refs, item);
+
+        range.addEventListener('input', () => {
+          item.zoom = clamp(Number(range.value), MIN_ZOOM, MAX_ZOOM);
+          clampCenter(item);
+          applyCardImage(refs, item);
+          syncZoomValue(refs, item);
+          schedulePreview();
+        });
+
+        resetButton.addEventListener('click', () => {
+          resetAlignment(item);
+          applyCardImage(refs, item);
+          syncZoom(refs, item);
+          schedulePreview();
+        });
+
+        removeButton.addEventListener('click', () => removeItem(item.id));
+
+        crop.addEventListener('pointerdown', (event) => {
+          if (event.pointerType === 'mouse' && event.button !== 0) return;
+          if (state.drag) return;
+          crop.setPointerCapture(event.pointerId);
+          crop.focus({ preventScroll: true });
+          state.drag = {
+            id: item.id,
+            pointerId: event.pointerId,
+            lastX: event.clientX,
+            lastY: event.clientY,
+          };
+          slot.classList.add('dragging');
+          event.preventDefault();
+        });
+
+        crop.addEventListener('pointermove', (event) => {
+          const drag = state.drag;
+          if (!drag || drag.id !== item.id || drag.pointerId !== event.pointerId) return;
+          const deltaX = event.clientX - drag.lastX;
+          const deltaY = event.clientY - drag.lastY;
+          drag.lastX = event.clientX;
+          drag.lastY = event.clientY;
+          if (!deltaX && !deltaY) return;
+          const rect = crop.getBoundingClientRect();
+          const { w, h } = displayFractions(item);
+          item.cx -= deltaX / (rect.width * w);
+          item.cy -= deltaY / (rect.height * h);
+          clampCenter(item);
+          applyCardImage(refs, item);
+          schedulePreview();
+          event.preventDefault();
+        });
+
+        function finishDrag(event) {
+          const drag = state.drag;
+          if (!drag || drag.id !== item.id || drag.pointerId !== event.pointerId) return;
+          state.drag = null;
+          slot.classList.remove('dragging');
+          if (crop.hasPointerCapture(event.pointerId)) {
+            crop.releasePointerCapture(event.pointerId);
+          }
+        }
+
+        crop.addEventListener('pointerup', finishDrag);
+        crop.addEventListener('pointercancel', finishDrag);
+        crop.addEventListener('lostpointercapture', (event) => {
+          const drag = state.drag;
+          if (drag && drag.id === item.id && drag.pointerId === event.pointerId) {
+            state.drag = null;
+            slot.classList.remove('dragging');
+          }
+        });
+
+        crop.addEventListener('wheel', (event) => {
+          event.preventDefault();
+          const rect = crop.getBoundingClientRect();
+          const u = (event.clientX - rect.left) / rect.width;
+          const v = (event.clientY - rect.top) / rect.height;
+          const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
+          const delta = clamp(event.deltaY * unit, -240, 240);
+          zoomAround(item, item.zoom * Math.exp(-delta * 0.0018), u, v);
+          applyCardImage(refs, item);
+          syncZoom(refs, item);
+          schedulePreview();
+        }, { passive: false });
+
+        crop.addEventListener('keydown', (event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey) return;
+          const step = event.shiftKey ? 24 : 8;
+          let imageDx = 0;
+          let imageDy = 0;
+
+          switch (event.key) {
+            case 'ArrowLeft':
+              imageDx = -step;
+              break;
+            case 'ArrowRight':
+              imageDx = step;
+              break;
+            case 'ArrowUp':
+              imageDy = -step;
+              break;
+            case 'ArrowDown':
+              imageDy = step;
+              break;
+            case '+':
+            case '=':
+              zoomAround(item, item.zoom * 1.12, 0.5, 0.5);
+              applyCardImage(refs, item);
+              syncZoom(refs, item);
+              schedulePreview();
+              break;
+            case '-':
+            case '_':
+              zoomAround(item, item.zoom / 1.12, 0.5, 0.5);
+              applyCardImage(refs, item);
+              syncZoom(refs, item);
+              schedulePreview();
+              break;
+            case '0':
+              resetAlignment(item);
+              applyCardImage(refs, item);
+              syncZoom(refs, item);
+              schedulePreview();
+              break;
+            default:
+              return;
+          }
+
+          event.preventDefault();
+          if (!imageDx && !imageDy) return;
+          const rect = crop.getBoundingClientRect();
+          const { w, h } = displayFractions(item);
+          item.cx -= imageDx / (rect.width * w);
+          item.cy -= imageDy / (rect.height * h);
+          clampCenter(item);
+          applyCardImage(refs, item);
+          schedulePreview();
+        });
+
+        slot.append(crop, row, zoomRow);
+        return slot;
+      }
+
+      function renderEditor() {
+        state.drag = null;
+        slotsElement.replaceChildren();
+        for (let index = 0; index < SLOT_COUNT; index += 1) {
+          const item = state.items[index];
+          slotsElement.appendChild(item ? createFilledSlot(item, index) : createEmptySlot(index));
+        }
+      }
+
+      function removeItem(id) {
+        const index = state.items.findIndex((item) => item.id === id);
+        if (index === -1) return;
+        const [item] = state.items.splice(index, 1);
+        URL.revokeObjectURL(item.url);
+        renderEditor();
+        syncControls();
+        drawPreviewNow();
+        announceCount();
+      }
+
+      function clearAll() {
+        state.loadToken += 1;
+        state.items.forEach((item) => URL.revokeObjectURL(item.url));
+        state.items = [];
+        state.busy = false;
+        renderEditor();
+        syncControls();
+        drawPreviewNow();
+        announceCount();
+      }
+
+      function loadImage(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const image = new Image();
+          image.onload = () => {
+            if (!image.naturalWidth || !image.naturalHeight) {
+              URL.revokeObjectURL(url);
+              reject(new Error('Image has no dimensions'));
+              return;
+            }
+            resolve({
+              url,
+              image,
+              width: image.naturalWidth,
+              height: image.naturalHeight,
+            });
+          };
+          image.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('Image could not be loaded'));
+          };
+          image.src = url;
+        });
+      }
+
+      function makeItem(loaded, name) {
+        return {
+          id: state.nextId++,
+          name,
+          url: loaded.url,
+          image: loaded.image,
+          width: loaded.width,
+          height: loaded.height,
+          zoom: 1,
+          cx: 0.5,
+          cy: 0.5,
+        };
+      }
+
+      async function addFiles(fileList) {
+        const files = Array.from(fileList);
+        fileInput.value = '';
+        if (!files.length || state.busy) return;
+
+        if (state.items.length >= SLOT_COUNT) {
+          announceCount('All six slots are full. Remove an image first.', 'warn');
+          return;
+        }
+
+        const freeSlots = SLOT_COUNT - state.items.length;
+        const chosen = files.slice(0, freeSlots);
+        const overflow = files.length - chosen.length;
+        const token = ++state.loadToken;
+
+        state.busy = true;
+        syncControls();
+        setStatus(`Loading ${chosen.length} image${chosen.length === 1 ? '' : 's'}…`);
+
+        const results = await Promise.allSettled(chosen.map((file) => loadImage(file)));
+
+        if (token !== state.loadToken) {
+          results.forEach((result) => {
+            if (result.status === 'fulfilled') URL.revokeObjectURL(result.value.url);
+          });
+          return;
+        }
+
+        const added = [];
+        let failed = 0;
+        results.forEach((result, index) => {
+          if (result.status === 'fulfilled') {
+            added.push(makeItem(result.value, chosen[index].name));
+          } else {
+            failed += 1;
+          }
+        });
+
+        state.items.push(...added);
+        state.busy = false;
+        renderEditor();
+        syncControls();
+        drawPreviewNow();
+
+        const notes = [];
+        if (overflow) notes.push(`${overflow} skipped because the grid holds six.`);
+        if (failed) notes.push(`${failed} could not be loaded.`);
+        announceCount(notes.join(' '), notes.length ? 'warn' : 'normal');
+      }
+
+      function downloadComposite() {
+        if (state.items.length !== SLOT_COUNT) return;
+        drawPreviewNow();
+        previewCanvas.toBlob((blob) => {
+          if (!blob) {
+            setStatus('The PNG could not be created. Please try again.', 'warn');
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = DOWNLOAD_NAME;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+        }, 'image/png');
+      }
+
+      addButton.addEventListener('click', requestAdd);
+      clearButton.addEventListener('click', clearAll);
+      fileInput.addEventListener('change', () => addFiles(fileInput.files));
+      downloadButton.addEventListener('click', downloadComposite);
+
+      renderEditor();
+      syncControls();
+      drawPreviewNow();
+      announceCount();
+    })();
+  </script>
+</body>
+</html>
