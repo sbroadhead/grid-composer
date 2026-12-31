@@ -232,7 +232,8 @@
       background: var(--crop-bg);
       box-shadow: 0 0 0 1px var(--frame-line);
       isolation: isolate;
-      touch-action: pan-y pinch-zoom;
+      touch-action: pan-y;
+      -webkit-touch-callout: none;
       -webkit-user-select: none;
       user-select: none;
       cursor: grab;
@@ -247,73 +248,8 @@
       cursor: grabbing;
     }
 
-    .slot.touch-align .crop {
-      touch-action: none;
+    .slot.pinching .crop {
       box-shadow: 0 0 0 2px var(--focus);
-    }
-
-    .move-toggle {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      z-index: 4;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      min-width: 48px;
-      height: 30px;
-      padding: 0 10px;
-      border: 1px solid rgba(255, 255, 255, 0.5);
-      border-radius: 999px;
-      background: rgba(18, 17, 15, 0.74);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 650;
-      line-height: 1;
-      letter-spacing: 0.01em;
-      cursor: pointer;
-      -webkit-backdrop-filter: blur(4px);
-      backdrop-filter: blur(4px);
-    }
-
-    .slot.touch-align .move-toggle {
-      display: inline-flex;
-      border-color: rgba(255, 255, 255, 0.9);
-      background: #fbfaf7;
-      color: #1c1b18;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
-    }
-
-    .move-toggle:focus-visible {
-      outline-offset: 3px;
-    }
-
-    .touch-hint {
-      position: absolute;
-      bottom: 9px;
-      left: 50%;
-      z-index: 3;
-      display: none;
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: rgba(18, 17, 15, 0.74);
-      color: #fff;
-      font-size: 10.5px;
-      font-weight: 600;
-      line-height: 1.2;
-      white-space: nowrap;
-      pointer-events: none;
-      transform: translateX(-50%);
-    }
-
-    .slot.touch-align .touch-hint {
-      display: block;
-    }
-
-    @media (hover: none), (any-pointer: coarse) {
-      .move-toggle {
-        display: inline-flex;
-      }
     }
 
     .crop-image {
@@ -647,7 +583,7 @@
     <header class="topbar">
       <div class="intro">
         <h1>Grid Composer</h1>
-        <p>Pick six images, align each one inside its 2 : 2.3 frame, and download the finished 600 × 900 grid.</p>
+        <p>Pick six images, align each one inside its 2 : 2.3 frame, and download the finished 1200 × 1800 grid.</p>
       </div>
       <div class="actions">
         <input id="file-input" type="file" accept="image/*" multiple hidden>
@@ -662,7 +598,7 @@
       <section class="editor" aria-labelledby="editor-title">
         <div class="section-head">
           <h2 id="editor-title"><span class="step" aria-hidden="true">1</span>Align images</h2>
-          <p>Drag any image to reposition it; scroll or use the slider to zoom. On touch screens, tap Move to pan freely. Each frame is cropped to 2 : 2.3.</p>
+          <p>Drag with a mouse, or use two fingers to pan and pinch on touch screens. Swipe with one finger to scroll the page. Use the scroll wheel or slider to zoom; each frame is cropped to 2 : 2.3.</p>
         </div>
         <div id="slots" class="slots"></div>
       </section>
@@ -672,14 +608,14 @@
           <h2 id="preview-title"><span class="step" aria-hidden="true">2</span>Download</h2>
         </div>
         <div class="preview-frame">
-          <canvas id="preview" width="600" height="900" role="img" aria-label="Composite preview"></canvas>
+          <canvas id="preview" width="1200" height="1800" role="img" aria-label="Composite preview"></canvas>
         </div>
         <div class="preview-meta">
           <span>2 × 3 grid</span>
-          <span>600 × 900 px</span>
+          <span>1200 × 1800 px</span>
         </div>
         <button id="download-button" class="button primary" type="button" disabled>Download PNG</button>
-        <p class="preview-hint">Equal 20 px gutters · white background</p>
+        <p class="preview-hint">Equal 40 px gutters · white background</p>
       </aside>
     </div>
   </main>
@@ -688,22 +624,20 @@
     (() => {
       'use strict';
 
-      const OUTPUT_WIDTH = 600;
-      const OUTPUT_HEIGHT = 900;
+      const OUTPUT_WIDTH = 1200;
+      const OUTPUT_HEIGHT = 1800;
       const COLUMNS = 2;
       const ROWS = 3;
       const SLOT_COUNT = COLUMNS * ROWS;
       const VIEW_ASPECT = 2 / 2.3;
       const MIN_ZOOM = 1;
       const MAX_ZOOM = 3;
-      const TOUCH_PAN_THRESHOLD = 10;
-      const TOUCH_PAN_DOMINANCE = 1.2;
-      const CELL_HEIGHT = 276;
+      const CELL_HEIGHT = 552;
       const CELL_WIDTH = CELL_HEIGHT * VIEW_ASPECT;
-      const GAP = 20;
+      const GAP = 40;
       const GRID_LEFT = (OUTPUT_WIDTH - (COLUMNS * CELL_WIDTH + (COLUMNS - 1) * GAP)) / 2;
       const GRID_TOP = (OUTPUT_HEIGHT - (ROWS * CELL_HEIGHT + (ROWS - 1) * GAP)) / 2;
-      const DOWNLOAD_NAME = 'grid-composer-600x900.png';
+      const DOWNLOAD_NAME = 'grid-composer-1200x1800.png';
 
       const fileInput = document.getElementById('file-input');
       const addButton = document.getElementById('add-button');
@@ -719,6 +653,7 @@
         nextId: 1,
         busy: false,
         drag: null,
+        touchGesture: null,
         loadToken: 0,
       };
 
@@ -791,12 +726,12 @@
         context.fillStyle = '#eceae5';
         context.fillRect(rect.x, rect.y, rect.w, rect.h);
         context.strokeStyle = '#c9c4bb';
-        context.lineWidth = 2;
-        context.setLineDash([8, 7]);
-        context.strokeRect(rect.x + 1, rect.y + 1, rect.w - 2, rect.h - 2);
+        context.lineWidth = 4;
+        context.setLineDash([16, 14]);
+        context.strokeRect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4);
         context.setLineDash([]);
         context.fillStyle = '#999288';
-        context.font = '600 22px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        context.font = '600 44px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
         context.textAlign = 'center';
         context.textBaseline = 'middle';
         context.fillText(pad(number), rect.x + rect.w / 2, rect.y + rect.h / 2);
@@ -888,23 +823,65 @@
         item.cy = 0.5;
       }
 
-      function syncTouchMode(refs, item) {
-        refs.slot.classList.toggle('touch-align', item.touchMode);
-        refs.moveButton.textContent = item.touchMode ? 'Done' : 'Move';
-        refs.moveButton.setAttribute(
-          'aria-label',
-          item.touchMode
-            ? `Finish moving image ${refs.number}`
-            : `Move image ${refs.number} freely without scrolling the page`,
-        );
+      function findTouch(touchList, identifier) {
+        for (let index = 0; index < touchList.length; index += 1) {
+          if (touchList[index].identifier === identifier) return touchList[index];
+        }
+        return null;
+      }
 
-        if (!item.touchMode && state.drag && state.drag.id === item.id) {
-          const { pointerId } = state.drag;
-          state.drag = null;
-          refs.slot.classList.remove('dragging');
-          if (refs.crop.hasPointerCapture(pointerId)) {
-            refs.crop.releasePointerCapture(pointerId);
-          }
+      function startTouchGesture(refs, item, event) {
+        if (state.touchGesture || state.drag) return;
+        const first = event.targetTouches[0];
+        const second = event.targetTouches[1];
+        const rect = refs.crop.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const midX = (first.clientX + second.clientX) / 2;
+        const midY = (first.clientY + second.clientY) / 2;
+        const u = (midX - rect.left) / rect.width;
+        const v = (midY - rect.top) / rect.height;
+        const before = displayFractions(item);
+
+        state.touchGesture = {
+          id: item.id,
+          identifiers: [first.identifier, second.identifier],
+          rect,
+          startDistance: Math.max(1, Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY)),
+          startZoom: item.zoom,
+          imageX: item.cx + (u - 0.5) / before.w,
+          imageY: item.cy + (v - 0.5) / before.h,
+        };
+        refs.slot.classList.add('pinching');
+      }
+
+      function updateTouchGesture(refs, item, event) {
+        const gesture = state.touchGesture;
+        if (!gesture || gesture.id !== item.id) return;
+        const first = findTouch(event.touches, gesture.identifiers[0]);
+        const second = findTouch(event.touches, gesture.identifiers[1]);
+        if (!first || !second) {
+          endTouchGesture(refs, item);
+          return;
+        }
+
+        const distance = Math.max(1, Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY));
+        const u = ((first.clientX + second.clientX) / 2 - gesture.rect.left) / gesture.rect.width;
+        const v = ((first.clientY + second.clientY) / 2 - gesture.rect.top) / gesture.rect.height;
+        item.zoom = clamp(gesture.startZoom * (distance / gesture.startDistance), MIN_ZOOM, MAX_ZOOM);
+        const after = displayFractions(item);
+        item.cx = gesture.imageX - (u - 0.5) / after.w;
+        item.cy = gesture.imageY - (v - 0.5) / after.h;
+        clampCenter(item);
+        applyCardImage(refs, item);
+        syncZoom(refs, item);
+        schedulePreview();
+      }
+
+      function endTouchGesture(refs, item) {
+        if (state.touchGesture && state.touchGesture.id === item.id) {
+          state.touchGesture = null;
+          refs.slot.classList.remove('pinching');
         }
       }
 
@@ -961,7 +938,7 @@
         crop.className = 'crop';
         crop.tabIndex = 0;
         crop.setAttribute('role', 'group');
-        crop.setAttribute('aria-label', `Align image ${number}: ${item.name}. Drag or use arrow keys to move, scroll or plus and minus to zoom, and press 0 to reset. On touch screens, use the Move button for free movement.`);
+        crop.setAttribute('aria-label', `Align image ${number}: ${item.name}. Drag or use arrow keys to move, scroll or plus and minus to zoom, and press 0 to reset. On touch screens, use two fingers to pan and pinch.`);
 
         const image = document.createElement('img');
         image.className = 'crop-image';
@@ -975,17 +952,6 @@
         badge.setAttribute('aria-hidden', 'true');
         badge.textContent = pad(number);
         crop.appendChild(badge);
-
-        const moveButton = document.createElement('button');
-        moveButton.type = 'button';
-        moveButton.className = 'move-toggle';
-        crop.appendChild(moveButton);
-
-        const touchHint = document.createElement('span');
-        touchHint.className = 'touch-hint';
-        touchHint.setAttribute('aria-hidden', 'true');
-        touchHint.textContent = 'Drag to move';
-        crop.appendChild(touchHint);
 
         const row = document.createElement('div');
         row.className = 'card-row';
@@ -1023,16 +989,10 @@
         resetButton.setAttribute('aria-label', `Reset alignment for ${item.name}`);
         zoomRow.append(range, output, resetButton);
 
-        const refs = { slot, crop, image, range, output, moveButton, number };
+        const refs = { slot, crop, image, range, output };
 
         applyCardImage(refs, item);
         syncZoom(refs, item);
-        syncTouchMode(refs, item);
-
-        moveButton.addEventListener('click', () => {
-          item.touchMode = !item.touchMode;
-          syncTouchMode(refs, item);
-        });
 
         range.addEventListener('input', () => {
           item.zoom = clamp(Number(range.value), MIN_ZOOM, MAX_ZOOM);
@@ -1052,26 +1012,17 @@
         removeButton.addEventListener('click', () => removeItem(item.id));
 
         crop.addEventListener('pointerdown', (event) => {
-          if (event.target instanceof Element && event.target.closest('.move-toggle')) return;
+          if (event.pointerType === 'touch') return;
           if (event.pointerType === 'mouse' && event.button !== 0) return;
-          if (state.drag) return;
-          const touchScrollOnly = event.pointerType === 'touch' && !item.touchMode;
-
-          if (!touchScrollOnly) {
-            crop.setPointerCapture(event.pointerId);
-            crop.focus({ preventScroll: true });
-            event.preventDefault();
-          }
-
+          if (state.drag || state.touchGesture) return;
+          crop.setPointerCapture(event.pointerId);
+          crop.focus({ preventScroll: true });
+          event.preventDefault();
           state.drag = {
             id: item.id,
             pointerId: event.pointerId,
-            startX: event.clientX,
-            startY: event.clientY,
             lastX: event.clientX,
             lastY: event.clientY,
-            touchScrollOnly,
-            horizontalLocked: !touchScrollOnly,
           };
           slot.classList.add('dragging');
         });
@@ -1079,41 +1030,20 @@
         crop.addEventListener('pointermove', (event) => {
           const drag = state.drag;
           if (!drag || drag.id !== item.id || drag.pointerId !== event.pointerId) return;
-          if (event.clientX === drag.lastX && event.clientY === drag.lastY) return;
-
-          if (drag.touchScrollOnly && !drag.horizontalLocked) {
-            const totalX = event.clientX - drag.startX;
-            const totalY = event.clientY - drag.startY;
-            if (
-              Math.abs(totalX) < TOUCH_PAN_THRESHOLD
-              || Math.abs(totalX) <= Math.abs(totalY) * TOUCH_PAN_DOMINANCE
-            ) {
-              drag.lastX = event.clientX;
-              drag.lastY = event.clientY;
-              return;
-            }
-            drag.horizontalLocked = true;
-            drag.lastX = drag.startX;
-          }
-
           const deltaX = event.clientX - drag.lastX;
           const deltaY = event.clientY - drag.lastY;
           drag.lastX = event.clientX;
           drag.lastY = event.clientY;
+          if (!deltaX && !deltaY) return;
 
           const rect = crop.getBoundingClientRect();
           const { w, h } = displayFractions(item);
           item.cx -= deltaX / (rect.width * w);
-          if (!drag.touchScrollOnly) {
-            item.cy -= deltaY / (rect.height * h);
-          }
+          item.cy -= deltaY / (rect.height * h);
           clampCenter(item);
           applyCardImage(refs, item);
           schedulePreview();
-
-          if (!drag.touchScrollOnly) {
-            event.preventDefault();
-          }
+          event.preventDefault();
         });
 
         function finishDrag(event) {
@@ -1135,6 +1065,46 @@
             slot.classList.remove('dragging');
           }
         });
+
+        function handleTouchEnd(event) {
+          const gesture = state.touchGesture;
+          if (!gesture || gesture.id !== item.id) return;
+          if (event.type === 'touchcancel') {
+            endTouchGesture(refs, item);
+            return;
+          }
+          const remaining = gesture.identifiers.filter((identifier) => findTouch(event.touches, identifier)).length;
+          if (remaining < 2) endTouchGesture(refs, item);
+        }
+
+        crop.addEventListener('touchstart', (event) => {
+          if (event.targetTouches.length < 2) return;
+          event.preventDefault();
+          if (state.touchGesture) return;
+          startTouchGesture(refs, item, event);
+        }, { passive: false });
+
+        crop.addEventListener('touchmove', (event) => {
+          const gesture = state.touchGesture;
+          if (gesture && gesture.id === item.id) {
+            event.preventDefault();
+            updateTouchGesture(refs, item, event);
+            return;
+          }
+          if (event.targetTouches.length >= 2) {
+            event.preventDefault();
+          }
+        }, { passive: false });
+
+        crop.addEventListener('touchend', handleTouchEnd);
+        crop.addEventListener('touchcancel', handleTouchEnd);
+
+        function blockNativeGesture(event) {
+          event.preventDefault();
+        }
+
+        crop.addEventListener('gesturestart', blockNativeGesture, { passive: false });
+        crop.addEventListener('gesturechange', blockNativeGesture, { passive: false });
 
         crop.addEventListener('wheel', (event) => {
           event.preventDefault();
@@ -1209,6 +1179,7 @@
 
       function renderEditor() {
         state.drag = null;
+        state.touchGesture = null;
         slotsElement.replaceChildren();
         for (let index = 0; index < SLOT_COUNT; index += 1) {
           const item = state.items[index];
@@ -1274,7 +1245,6 @@
           zoom: 1,
           cx: 0.5,
           cy: 0.5,
-          touchMode: false,
         };
       }
 
